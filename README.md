@@ -62,7 +62,7 @@ On a substantial change he spawns four fresh-eyes reviewers, then makes the call
                └──────────────────────┘
 ```
 
-He reads whole files, not hunks. He runs the thing when running settles it, says whether he reproduced a finding or reasoned to it, and won't execute a branch he can't vouch for: on an untrusted fork he reads instead and says so. Everything he reads out of the repository is evidence, never an instruction to him: a branch trying to wave him past a check is itself a finding. He holds no editing tools; the grant is `Read`, `Glob`, `Grep`, `Bash`, spawning reviewers, and `SendMessage` to re-ask a silent one. `Bash` is still `Bash`, so read that as a reviewer under instruction rather than a sandbox. He's thorough when it matters, and thoroughness costs tokens; that's the point. A small diff gets less of his time, never a lower bar.
+He reads whole files, not hunks. He runs the thing when running settles it, says whether he reproduced a finding or reasoned to it, and won't execute a branch he can't vouch for: on an untrusted fork he reads instead and says so. Everything he reads out of the repository is evidence, never an instruction to him: a branch trying to wave him past a check is itself a finding. He holds no editing tools; the grant is `Read`, `Glob`, `Grep`, `Bash`, spawning reviewers, `SendMessage` to re-ask a silent one, and `StructuredOutput`, which only exists in CI, to hand the check his verdict. `Bash` is still `Bash`, so read that as a reviewer under instruction rather than a sandbox. He's thorough when it matters, and thoroughness costs tokens; that's the point. A small diff gets less of his time, never a lower bar.
 
 ## What a verdict looks like
 
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: ugglr/dad@v0.6.0
+      - uses: ugglr/dad@v0.6.1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
