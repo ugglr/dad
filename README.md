@@ -124,6 +124,41 @@ curl -fsSL -o ~/.agents/skills/dad/dad.md https://raw.githubusercontent.com/uggl
 
 Run `/skills` and confirm `dad` is listed; restart Codex if he doesn't show, and if he still doesn't, repeat the three lines with `~/.codex/skills/dad`. Then ask for a dad review, or call him with `$dad`. To update, run the same lines again.
 
+### GitHub Actions
+
+Dad reviews your pull requests on your own Claude credentials. Run `claude setup-token`, save the token as the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, and add `.github/workflows/dad.yml`:
+
+```yaml
+name: Dad
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+jobs:
+  dad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: ugglr/dad@v0.6.0
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
+
+To pay by API key instead, pass `anthropic_api_key`.
+
+He comments his verdict on the pull request. The check passes on "Ship it." and fails on everything else: "Not yet:", a draft, or no verdict at all. Make it a required check and nothing merges without him.
+
+- **Another look.** He reviews when a pull request opens or leaves draft, not on every push. When you've fixed what he found, convert it to draft and mark it ready again. To pay for a review of every push, add `synchronize` to `types`. Don't trigger him with a label: GitHub counts a skipped job as passed, so any other label would wave the change through.
+- **Running your tests.** He can only run what's installed. Put your setup steps between the checkout and Dad.
+- **Forks.** Their pull requests fail the check without a review, so review those yourself and bypass the check to merge. Don't switch to `pull_request_target` to get around it: that puts your secrets in the same job as a stranger's branch.
+- **Bots.** A bot can't call him. Convert its pull request to draft and mark it ready yourself, and he'll review it with test runners and interpreters blocked.
+
 ### Any other agent
 
 Dad is just a system prompt. Copy [`agents/dad.md`](agents/dad.md) into your tool's custom-instructions / rules / agent file. Only the slash-command wiring is Claude Code specific.

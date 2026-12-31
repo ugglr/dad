@@ -1,0 +1,48 @@
+name: Dad review
+description: The final boss of code review, on your pull requests. He comments his verdict, and the check fails until it is "Ship it."
+branding:
+  icon: check-square
+  color: red
+
+inputs:
+  claude_code_oauth_token:
+    description: Claude subscription token, from `claude setup-token`. Give this or anthropic_api_key.
+  anthropic_api_key:
+    description: Anthropic API key. Give this or claude_code_oauth_token.
+
+runs:
+  using: composite
+  steps:
+    - name: Review
+      id: review
+      if: ${{ !github.event.pull_request.draft }}
+      uses: anthropics/claude-code-action@v1
+      with:
+        claude_code_oauth_token: ${{ inputs.claude_code_oauth_token }}
+        anthropic_api_key: ${{ inputs.anthropic_api_key }}
+        github_token: ${{ github.token }}
+        # claude-code-action stops at Claude's first result, so Dad has to wait for his reviewers.
+        settings: '{"env": {"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}}'
+        prompt: |
+          Review pull request #${{ github.event.pull_request.number }} against origin/${{ github.base_ref }}: `git diff origin/${{ github.base_ref }}...HEAD`. Its description is in `gh pr view ${{ github.event.pull_request.number }} --json title,body,comments,closingIssuesReferences`.
+
+          You are running unattended in CI. Nobody can answer a question, so put any doubt in the verdict.
+        claude_args: |
+          --plugin-dir "${{ github.action_path }}"
+          --agent dad:dad
+          --json-schema '{"type": "object", "required": ["verdict", "review"], "properties": {"verdict": {"enum": ["Ship it.", "Not yet"]}, "review": {"type": "string", "description": "The whole verdict in Markdown, as you would deliver it, ending with the verdict line."}}}'
+
+    - name: Verdict
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.html_url }}
+        OUTPUT: ${{ steps.review.outputs.structured_output }}
+      run: |
+        # Empty for a draft, and for a fork, which claude-code-action skips without failing.
+        if [ -z "$OUTPUT" ]; then
+          echo "::error::No verdict. Dad does not review drafts or forks, and silence is not a pass."
+          exit 1
+        fi
+        jq -r .review <<<"$OUTPUT" | gh pr comment "$PR" --body-file -
+        [ "$(jq -r .verdict <<<"$OUTPUT")" = "Ship it." ]
